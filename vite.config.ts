@@ -6,12 +6,29 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
-export default defineConfig({
-  tanstackStart: {
-    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-    // nitro/vite builds from this
-    server: { entry: "server" },
-  },
-  // Build for Vercel instead of the default Cloudflare target.
-  nitro: { preset: "vercel" },
-});
+// Set STATIC_PAGES=1 to produce a client-only SPA build for GitHub Pages
+// (bypasses Nitro's SSR build, which is incompatible with a static export here).
+const staticPages = process.env.STATIC_PAGES === "1";
+
+export default defineConfig(
+  staticPages
+    ? {
+        tanstackStart: {
+          spa: { enabled: true },
+        },
+        nitro: false,
+        // GitHub Pages serves this project site from /<repo>/.
+        vite: {
+          base: process.env.PAGES_BASE ?? "/ai-smarter-marketing/",
+        },
+      }
+    : {
+        tanstackStart: {
+          // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
+          // nitro/vite builds from this
+          server: { entry: "server" },
+        },
+        // Build for Vercel instead of the default Cloudflare target.
+        nitro: { preset: "vercel" },
+      },
+);
